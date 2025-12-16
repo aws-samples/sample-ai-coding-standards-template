@@ -24,7 +24,7 @@ mkdocs-section-index==0.3.8      # Section index pages
 mkdocstrings[python]==0.23.0     # Downgraded for compatibility
 
 # Markdown extensions and processing
-pymdown-extensions==10.7         # Additional markdown extensions for Material theme
+pymdown-extensions==10.16.1         # Additional markdown extensions for Material theme
 
 # Core dependencies for Python processing and YAML configuration
 PyYAML==6.0.1                    # YAML configuration parsing
