@@ -8,21 +8,31 @@ tasks:
       - uv pip install -r ../shared/requirements.txt
 
   all:
-    desc: Run all tests
+    desc: Run all backend integration tests
+    deps: [setup]
     cmds:
       - uv run pytest -v
 
   adapters:
     desc: Run adapter integration tests
+    deps: [setup]
     cmds:
       - uv run pytest -v integration/adapters/
 
   services:
     desc: Run service integration tests
+    deps: [setup]
     cmds:
       - uv run pytest -v integration/services/ --tb=short
 
   functions:
     desc: Run function integration tests
+    deps: [setup]
     cmds:
       - uv run pytest -v integration/functions/
+
+  clean:
+    desc: Clean test artifacts
+    cmds:
+      - rm -rf .pytest_cache
+      - rm -rf __pycache__

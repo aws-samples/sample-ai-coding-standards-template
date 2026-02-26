@@ -1,12 +1,17 @@
 # General Development Standards
 
+## GIT
+
+- Do not commit by yourself, let human does
+- Do not use git reset by yourself, let human does
+- Do not use git add by yourself, let human does
+
 ## Documentation
 
 - Update documentation when tasks are completed
 - Document significant design decisions using ADRs
 - Use appropriate document types for different purposes:
   - **ADR**: Documents WHY architectural decisions were made (technical choices)
-  - **SPEC**: Details HOW to implement the solution (technical implementation)
 - Reference all document in README.md
 
 ## Implementation Approach
@@ -22,5 +27,4 @@
 ## Technology Choices
 
 - For frontend development: Use React, Tailwind CSS, and Material Tailwind
-- For ML demos and interactive interfaces: Use Gradio
 - For recurring command execution: Use taskfile.dev

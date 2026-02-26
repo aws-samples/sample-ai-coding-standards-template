@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=42", "wheel"]
+requires = ["setuptools>=77.0.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -10,26 +10,64 @@ authors = [
   {name = "Guillaume Marchand", email = "gmarchan@amazon.com"}
 ]
 readme = "README.md"
-license = {text = "MIT"}
-requires-python = ">=3.11"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=7.0.0",
+  "pytest-cov>=4.0.0",
+  "black>=23.0.0",
+  "isort>=5.0.0",
+  "mypy>=1.0.0",
+  "pre-commit>=3.0.0",
+  "vulture>=2.13"
+]
 
 [tool.bandit]
-exclude_dirs = ["template"]
-skips = ["B101", "B601"]
+exclude_dirs = ["template/{{cookiecutter.project_name}}/src/tests/"]
+skips = ["B101", "B404", "B603", "B607"]
+
+[tool.black]
+line-length = 88
+target-version = ["py312"]
+include = '\.pyi?$'
 
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.12"
 warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = true
 disallow_incomplete_defs = true
 exclude = ["template/"]
 
-[tool.ruff]
-exclude = ["template/"]
-line-length = 88
-target-version = "py311"
+[tool.pytest.ini_options]
+# Stop at first failure
+addopts = "-x"
 
-[tool.ruff.lint]
-select = ["E", "F", "W", "C90", "I", "N", "UP", "YTT", "S", "BLE", "FBT", "B", "A", "COM", "C4", "DTZ", "T10", "EM", "EXE", "FA", "ISC", "ICN", "G", "INP", "PIE", "T20", "PYI", "PT", "Q", "RSE", "RET", "SLF", "SLOT", "SIM", "TID", "TCH", "INT", "ARG", "PTH", "TD", "FIX", "ERA", "PD", "PGH", "PL", "TRY", "FLY", "NPY", "AIR", "PERF", "FURB", "LOG", "RUF"]
-ignore = ["E501", "S101", "T201", "T203"]
+[tool.setuptools]
+py-modules = []
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = []
+
+[tool.vulture]
+# Paths to scan for dead code
+paths = ["template/{{cookiecutter.project_name}}/src"]
+# Minimum confidence level (0-100) for reporting dead code
+min_confidence = 80
+# Ignore decorators that may make code appear unused
+ignore_decorators = ["@app.route", "@click.command", "@tool", "@pytest.fixture"]
+# Ignore names that match these patterns
+ignore_names = ["_*", "test_*", "Test*"]
+# Sort output by confidence level
+sort_by_size = true
+# Exclude specific files or directories
+exclude = [
+  "**/tests/",
+  "*/venv/*",
+  "*/.venv/*"
+]
+# Make whitelist files for common false positives
+make_whitelist = false

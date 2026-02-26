@@ -1,0 +1,10 @@
+---
+# ASH Suppressions File
+# This file contains suppressions for security findings that are false positives or accepted risks
+
+suppressions:
+  # Local Kiro configuration file - not committed to repository
+  - rule_id: SECRET-GITLAB-TOKEN
+    file_path: .kiro/settings/mcp.json
+    reason: "Local configuration file excluded from git repository via .gitignore"
+    expiry: "2027-12-31"

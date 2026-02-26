@@ -48,6 +48,21 @@
     "@aws-cdk/core:includePrefixInUniqueNameGeneration": true,
     "@aws-cdk/aws-efs:denyAnonymousAccess": true,
     "@aws-cdk/aws-opensearchservice:enableLogging": true,
-    "@aws-cdk/aws-lambda:useLatestRuntimeVersion": true
+    "@aws-cdk/aws-lambda:useLatestRuntimeVersion": true,
+
+    "cognito-auth-mode": "native",
+    "hosted-zone-name:account=111111111111:region=eu-west-1": "dev.example.com",
+    "record-name:account=111111111111:region=eu-west-1": "app",
+    "cognito-auth-mode:account=111111111111:region=eu-west-1": "native",
+
+    "hosted-zone-name:account=222222222222:region=eu-central-1": "staging.example.com",
+    "record-name:account=222222222222:region=eu-central-1": "app",
+    "cognito-auth-mode:account=222222222222:region=eu-central-1": "native",
+
+    "hosted-zone-name:account=333333333333:region=us-east-1": "prod.example.com",
+    "record-name:account=333333333333:region=us-east-1": "app",
+    "cognito-auth-mode:account=333333333333:region=us-east-1": "federated",
+    "oidc-issuer-url:account=333333333333:region=us-east-1": "https://auth.example.com",
+    "oidc-client-id:account=333333333333:region=us-east-1": "prod-client-id"
   }
 }

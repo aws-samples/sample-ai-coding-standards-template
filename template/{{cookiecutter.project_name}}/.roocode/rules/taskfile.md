@@ -28,7 +28,6 @@ These rules define how to use [Taskfile.dev](https://taskfile.dev/) for managing
 5. **Environment variables**
    - Define project-specific variables in the `env:` section
    - Use `.env` files for sensitive or user-specific variables
-   - Reference environment variables with `{% raw %}{{.ENV_VAR}}{% endraw %}`
 
 6. **Task output**
    - Set appropriate `silent:` values based on verbosity needs
@@ -58,17 +57,6 @@ These rules define how to use [Taskfile.dev](https://taskfile.dev/) for managing
       vars:
         DIST_DIR: ./dist
         SRC_DIR: ./src
-        LAMBDA_DIR: '{% raw %}{{.SRC_DIR}}{% endraw %}/functions'
-      ```
-
-    - Reference these variables in tasks:
-
-      ```yaml
-      tasks:
-        build:
-          cmds:
-            - mkdir -p {% raw %}{{.DIST_DIR}}{% endraw %}
-            - cp -r {% raw %}{{.LAMBDA_DIR}}{% endraw %}/* {% raw %}{{.DIST_DIR}}{% endraw %}/
       ```
 
 ## Best Practices

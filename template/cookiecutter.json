@@ -4,6 +4,14 @@
   "author_name": "Anonymous",
   "author_email": "anonymous@anonymous.com",
   "project_description": "A CDK Python Lambda project using hexagonal architecture with integration tests",
-  "python_version": "3.12",
-  "include_example_function": ["yes", "no"]
+  "python_version": "3.11",
+  "include_example_function": ["no", "yes"],
+  "_copy_without_render": [
+    "frontend/src/*",
+    "frontend/public/*",
+    "frontend/tests/*",
+    "frontend/components.json",
+    "frontend/*.config.*",
+    "*.lock"
+  ]
 }

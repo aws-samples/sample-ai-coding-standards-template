@@ -1,20 +1,27 @@
 version: "3"
 
-dotenv: [".env", "docs/docstring/.env", "$ENV/.env", "$HOME/.env"]
+dotenv: [".env.local", ".env", "docs/docstring/.env", "$ENV/.env", "$HOME/.env"]
 
 includes:
   cdk:
     taskfile: ./infrastructure/Taskfile.yml
     dir: ./infrastructure
-  test:
+  backend:test:
     taskfile: ./src/tests/Taskfile.yml
     dir: ./src/tests
   docs:
     taskfile: ./docs/Taskfile.yml
     dir: ./docs
+  gitlab:
+    taskfile: ./gitlab/Taskfile.yml
+    dir: ./gitlab
+    optional: true
+  frontend:
+    taskfile: ./frontend/Taskfile.yml
+    dir: ./frontend
 
 vars:
-  PYTHON_VERSION: "{{cookiecutter.python_version}}"
+  PYTHON_VERSION: "{{ cookiecutter.python_version }}"
   SRC_DIR: ./src
   DIST_DIR: ./dist
   INFRA_DIR: ./infrastructure
@@ -22,21 +29,44 @@ vars:
 
 tasks:
   setup:
-    desc: venv setup
+    desc: venv setup and install project dependencies
     cmds:
-      - uv venv --python {% raw %}{{.PYTHON_VERSION}}{% endraw %}
+{% raw %}      - uv venv --python {{.PYTHON_VERSION}}{% endraw %}
+      - uv pip install -r requirements.txt
+      - task setup:pre-commit
+
+  setup:pre-commit:
+    ignore_error: true
+    cmds:
+      - git config --local core.hooksPath ""
+      - GIT_CONFIG=/dev/null pre-commit install || echo "⚠️  Pre-commit installation skipped"
+      - go env -w GOPRIVATE=*
+      - git config --local --unset core.hooksPath || true
+
+  pre-commit:update:
+    desc: Update pre-commit hooks to the latest version
+    cmds:
+      - pre-commit autoupdate
+
+  security:
+    deps:
+      - clean
+    desc: Run locally AWS Automated Security Helper
+    cmds:
+      - curl -sSfL https://get.anchore.io/grype | sh -s -- -b /usr/local/bin || true
+      - curl -sSfL https://get.anchore.io/syft | sh -s -- -b /usr/local/bin || true
+      - uvx git+https://github.com/awslabs/automated-security-helper.git --mode local
+
   lint:
     desc: Run linters
     cmds:
       - pre-commit run --all-files
 
   clean:
-    desc: Clean build artifacts
+    desc: Clean Python and TypeScript cache files and dist directories
     cmds:
-      - rm -rf {% raw %}{{.DIST_DIR}}{% endraw %}
-      - task: test:clean
-      - task: cdk:clean
-      - task: docs:clean
+      - find . -type d \( -name "__pycache__" -o -name ".pytest_cache" -o -name ".ruff_cache" -o -name "cdk.out" -o -name ".mypy_cache" -o -name "*.egg-info" -o -name ".next" -o -name ".turbo" -o -name "node_modules" -o -name "dist" -o -name "build" -o -name ".npm" \) -not -path "*/.venv/*" -not -path "*/venv/*" -not -path "*/.git/*" -print -exec rm -rf {} + 2>/dev/null;
+      - find . -type f \( -name "*.pyc" -o -name "*.pyo" -o -name ".DS_Store" \) -not -path "*/.venv/*" -not -path "*/venv/*" -not -path "*/.git/*" -print -delete 2>/dev/null;
 
   cruft:update:
     desc: Update project from cookiecutter template and auto-resolve conflicts
@@ -46,3 +76,56 @@ tasks:
       - echo "Processing .rej files..."
       - bash scripts/cruft_resolver.sh
       - echo "Cruft update completed successfully!"
+
+  chrome:setup:native-messaging:
+    desc: Setup native messaging for Chrome remote debugging ()
+    cmds:
+      - |
+        USER_HOSTS=~/Library/Application\ Support/Google/Chrome/NativeMessagingHosts
+        SYSTEM_HOSTS=/Library/Google/Chrome/NativeMessagingHosts
+
+        for manifest in "$USER_HOSTS"/*.json; do
+          [ -f "$manifest" ] || continue
+          name=$(basename "$manifest")
+          if [ ! -L "$SYSTEM_HOSTS/$name" ]; then
+            sudo ln -sf "$manifest" "$SYSTEM_HOSTS/$name"
+            echo "✅ Linked: $name"
+          fi
+        done
+
+  chrome:debug:
+    desc: Start Chrome with remote debugging for MCP
+    cmds:
+      - |
+        PROFILE="$HOME/.chrome-debug-profile"
+
+        # Check if Chrome is already running with remote debugging
+        if lsof -i :9222 > /dev/null 2>&1; then
+          echo "✅ Chrome already running on port 9222"
+          exit 0
+        fi
+
+        # Copy extensions if needed
+        [ ! -d "$PROFILE/Default/Extensions" ] && \
+          mkdir -p "$PROFILE/Default" && \
+          cp -r ~/Library/Application\ Support/Google/Chrome/Default/Extensions "$PROFILE/Default/" 2>/dev/null
+
+        # Start Chrome with nohup to prevent it from being killed when task exits
+        nohup /Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome \
+          --remote-debugging-port=9222 \
+          --user-data-dir="$PROFILE" \
+          --no-first-run \
+          --no-default-browser-check \
+          > /tmp/chrome-debug.log 2>&1 &
+
+        # Wait for Chrome to start
+        sleep 3
+
+        # Verify Chrome is listening on port 9222
+        if lsof -i :9222 > /dev/null 2>&1; then
+          echo "✅ Chrome started on port 9222"
+        else
+          echo "❌ Failed to start Chrome on port 9222"
+          echo "Check /tmp/chrome-debug.log for errors"
+          exit 1
+        fi

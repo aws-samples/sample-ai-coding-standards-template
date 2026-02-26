@@ -1,0 +1,13 @@
+version: "3"
+
+tasks:
+  push:
+    desc: Build and push Gitlab runner base image
+    cmds:
+      - echo {% raw %}{{.GITLAB_TOKEN}}{% endraw %} | docker login registry.gitlab.example.com -u gmarchan --password-stdin
+      - docker build --platform linux/amd64 --no-cache --tag registry.gitlab.example.com/namespace/repo --file tests/gitlab/Dockerfile.gitlab .
+      - docker push registry.gitlab.example.com/namespace/repo
+
+  run:
+    cmds:
+      - docker run --platform linux/amd64 --entrypoint /bin/bash -it registry.gitlab.example.com/namespace/repo

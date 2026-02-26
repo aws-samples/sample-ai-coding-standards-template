@@ -2,6 +2,7 @@
 """
 Pre-generation script for cruft template.
 """
+
 import re
 import sys
 
@@ -10,7 +11,7 @@ PROJECT_NAME = "{{ cookiecutter.project_name }}"
 if not re.match(r"^[a-zA-Z][-a-zA-Z0-9_]+$", PROJECT_NAME):
     print(f"ERROR: {PROJECT_NAME} is not a valid project name!")
     print(
-        "Project name should start with a letter and contain only letters, numbers, hyphens, and underscores."
+        "Project name should start with a letter and contain only letters, numbers, hyphens, and underscores.",
     )
     sys.exit(1)
 

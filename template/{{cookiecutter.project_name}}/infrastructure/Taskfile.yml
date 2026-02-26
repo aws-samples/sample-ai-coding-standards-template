@@ -1,7 +1,7 @@
 version: "3"
 
 vars:
-  PYTHON_VERSION: "{{cookiecutter.python_version}}"
+  PYTHON_VERSION: "3.12"
   INFRA_DIR: .
   SCRIPTS_DIR: ./scripts
   STACKS_DIR: ./stacks
@@ -13,9 +13,12 @@ tasks:
     desc: Set up infrastructure virtual environment and dependencies
     cmds:
       - uv pip install -r requirements.txt
+      - uv pip install -r tests/requirements.txt
 
   build:
     desc: Build Lambda functions
+    deps:
+      - setup
     cmds:
       - uv run ./scripts/lambda_build.py
 
@@ -23,6 +26,11 @@ tasks:
     desc: Deploy to AWS
     cmds:
       - uv run cdk deploy --all --require-approval never
+
+  deploy:oidc-secret:
+    desc: Populate OIDC client secret in Secrets Manager
+    cmds:
+      - uv run python scripts/populate_oidc_secret.py "{% raw %}{{.OIDC_CLIENT_SECRET}}{% endraw %}"
 
   destroy:
     desc: Destroy AWS resources
@@ -34,9 +42,34 @@ tasks:
     cmds:
       - uv run cdk synth
 
-  clean:
-    desc: Clean infrastructure artifacts
+
+
+  test:
+    desc: Run ALL tests including deployment tests (deploys to AWS, ~30-60 min)
     cmds:
-      - rm -rf {% raw %}{{.VENV_DIR}}{% endraw %}
-      - rm -rf {% raw %}{{.DIST_DIR}}{% endraw %}
-      - rm -rf cdk.out
+      - uv run pytest tests/ -v -s --tb=short --log-cli-level=INFO
+
+  test:fast:
+    desc: Run fast tests only (native mode, ~5 seconds)
+    cmds:
+      - uv run pytest tests/test_cognito_auth_native.py -v -s --tb=short --log-cli-level=INFO
+
+  test:single:
+    desc: Run a single test file or test function
+    cmds:
+      - uv run pytest {% raw %}{{.CLI_ARGS}}{% endraw %} -v -s --tb=short --log-cli-level=INFO
+
+  test:property:
+    desc: Run property-based tests only (attribute mapping, lambda triggers, etc.)
+    cmds:
+      - uv run pytest tests/test_cognito_auth_attribute_mapping.py tests/test_cognito_auth_lambda_triggers.py -v -s --tb=short --log-cli-level=INFO --hypothesis-show-statistics
+
+
+  cloudfront:invalidate:
+    desc: Invalidate CloudFront cache and wait for completion
+    vars:
+      STACK_NAME: '{{ cookiecutter.project_slug }}-UserAuthStatusStack'
+      DISTRIBUTION_ID:
+{% raw %}        sh: aws cloudformation describe-stacks --stack-name {{.STACK_NAME}} --query "Stacks[0].Outputs[?OutputKey=='CloudFrontDistributionId'].OutputValue" --output text{% endraw %}
+    cmds:
+{% raw %}      - uv run python scripts/cloudfront_invalidate.py {{.DISTRIBUTION_ID}}{% endraw %}

@@ -1,6 +1,7 @@
 ---
 inclusion: fileMatch
 fileMatchPattern: "**/*.py"
+fileMatchPattern: "**/*.md"
 ---
 
 # Python Development Standards
@@ -23,14 +24,14 @@ fileMatchPattern: "**/*.py"
 - Use `pathlib.Path` for all path operations
 - Import path constants from `config_path.py` when working with files
 - Never use hardcoded paths in code
-- **Reference Implementation**: See `infrastructure/config_path.py` and `src/config_path.py` in template
+- **Reference Implementation**: See `infrastructure/config_path.py` and `src/shared/config/config_path.py` in template
 
 ## Model-Driven Development
 
 - Define domain models as the foundation of application design
 - Use Pydantic models for all data structures with validation
 - Implement model inheritance hierarchies for related concepts
-- **Reference Implementation**: See `src/shared/domain/models/greeting.py` for proper model pattern:
+- **Reference Implementation**: See `src/shared/domain/models/user_status.py` for proper model pattern:
   - Modern Pydantic v2 syntax with `ConfigDict`
   - Proper datetime handling with timezone awareness
   - Field validation and descriptions
@@ -52,9 +53,9 @@ fileMatchPattern: "**/*.py"
 
 **Reference Implementation**: Study these template files:
 
-- `src/shared/adapters/greetings_storage.py` - DynamoDB adapter implementation
-- `src/shared/adapters/hello_world_adapter.py` - Simple adapter example
-- `src/shared/ports/greeting_port.py` - Port interface definition
+- `src/shared/adapters/user_status_storage.py` - DynamoDB adapter implementation
+- `src/shared/adapters/user_status_storage.py` - Simple adapter example
+- `src/shared/ports/user_status_port.py` - Port interface definition
 
 Key principles:
 
@@ -97,15 +98,14 @@ Key principles:
 
 **Project Setup**: See template packaging files:
 
-- `setup.py` - Project root setup with namespace packages
-- `src/shared/setup.py` - Shared package setup with dependencies
+- `setup.py` - Project root setup with namespace packages and dependencies
 - `pyproject.toml` - Tool configuration with Python paths
 
-**Usage Pattern**: See `src/functions/hello_world/handler.py` for correct import pattern:
+**Usage Pattern**: See `src/functions/update_status/handler.py` for correct import pattern:
 
 ```python
 # Clean imports that work in all environments
-from domain.services.hello_world_service import HelloWorldService
+from domain.services.update_status_service import UserStatusService
 ```
 
 **Key Benefits**:
@@ -121,11 +121,7 @@ from domain.services.hello_world_service import HelloWorldService
 - No `shared/` prefix needed in imports
 - Standard Python packaging for layers
 
-## Documentation
-
-- Add docstrings for all public classes and methods
-- Document complex algorithms and business logic
-- Update documentation when implementing changes
+## Implementation Guidelines
 
 - Use duck typing rather than explicit interface checking
 - Apply functional programming concepts where appropriate

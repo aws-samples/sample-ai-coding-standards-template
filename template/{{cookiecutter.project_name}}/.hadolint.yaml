@@ -1,0 +1,6 @@
+---
+ignored:
+  - DL3008 # Pin versions in apt get install
+  - DL4006 # Set the SHELL option -o pipefail
+  - DL3013 # Pin versions in pip
+  - DL3016 # Pin versions in npm

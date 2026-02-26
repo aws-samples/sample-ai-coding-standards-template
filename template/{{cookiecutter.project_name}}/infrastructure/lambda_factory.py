@@ -22,6 +22,25 @@ def _default_timeout() -> cdk.Duration:
     return cdk.Duration.seconds(DEFAULT_TIMEOUT_SECONDS)
 
 
+def _get_default_runtime() -> lambda_.Runtime:
+    """Get default Python runtime from Cookiecutter template.
+
+    This function uses Jinja2 template syntax in a string literal to avoid
+    syntax conflicts with Python linters and pre-commit hooks.
+
+    Pattern: When Cookiecutter variables are needed in Python code that must
+    pass linting, embed them in string literals or function calls rather than
+    directly in code statements.
+
+    See: docs/adr/0001-jinja2-go-template-syntax-conflict-resolution.md
+    """
+    import os
+
+    version = os.environ.get("PYTHON_VERSION", "{{cookiecutter.python_version}}")
+    runtime_name = f"PYTHON_{version.replace('.', '_')}"
+    return getattr(lambda_.Runtime, runtime_name)
+
+
 @dataclass
 class LambdaConfig:
     """Configuration for Lambda function creation."""
@@ -33,7 +52,7 @@ class LambdaConfig:
     # Optional parameters with defaults
     memory_size: int = 128
     timeout: cdk.Duration = field(default_factory=_default_timeout)
-    runtime: lambda_.Runtime = lambda_.Runtime.PYTHON_3_11
+    runtime: lambda_.Runtime = field(default_factory=_get_default_runtime)
     architecture: lambda_.Architecture = lambda_.Architecture.X86_64
     environment: dict[str, str] = field(default_factory=dict)
     layers: list[lambda_.ILayerVersion] = field(default_factory=list)
@@ -124,10 +143,10 @@ class LambdaFactory:
             assumed_by=iam.ServicePrincipal("lambda.amazonaws.com"),
             managed_policies=[
                 iam.ManagedPolicy.from_aws_managed_policy_name(
-                    "service-role/AWSLambdaBasicExecutionRole"
+                    "service-role/AWSLambdaBasicExecutionRole",
                 ),
                 iam.ManagedPolicy.from_aws_managed_policy_name(
-                    "AWSXRayDaemonWriteAccess"
+                    "AWSXRayDaemonWriteAccess",
                 ),
             ],
         )

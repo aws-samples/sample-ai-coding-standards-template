@@ -1,3 +1,7 @@
+---
+inclusion: fileMatch
+fileMatchPattern: "**/*.md"
+---
 # Architecture Decision Records (ADR) Standards
 
 ## Purpose

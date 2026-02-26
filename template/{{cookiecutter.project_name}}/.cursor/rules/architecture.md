@@ -82,21 +82,23 @@ Only add architectural complexity when:
 
 **Domain Layer**: `src/shared/domain/`
 
-- `models/greeting.py` - Core business models and rules
-- `services/greeting_service.py` - Business logic orchestration
+- `models/` - Core business models and rules
+- `services/` - Business logic orchestration
 
 **Ports Layer**: `src/shared/ports/`
 
-- `greeting_port.py` - Interfaces for external communication
+- Interfaces for external communication
+- Define what the application needs without specifying how
 
 **Adapters Layer**: `src/shared/adapters/`
 
-- `greetings_storage.py` - DynamoDB adapter implementation
-- `hello_world_adapter.py` - Simple adapter example
+- Secondary adapters for external systems
+- Implement port interfaces with specific technologies
 
 **Functions Layer**: `src/functions/`
 
-- `hello_world/handler.py` - Lambda handler (primary adapter)
+- Primary adapters that handle incoming requests
+- Lambda handlers, API endpoints, event handlers
 
 ### Key Principles
 
@@ -107,60 +109,151 @@ Only add architectural complexity when:
 - Ensure business logic has no dependencies on infrastructure code
 - Design for technology independence and replaceability
 
+### Shared Components Architecture
+
+**Domain Models:**
+
+- Business objects that contain only business rules
+- No external SDK imports, no database queries, no API calls
+- Can be tested without any external services running
+- Example: User, Order, Payment models with validation logic
+
+**Port Interfaces:**
+
+- Define what your application needs without specifying how it gets it
+- Example: `UserRepository` with methods like `save_user()`, `find_user_by_email()`
+- Example: `PaymentProcessor` with `process_payment()` method
+- Business logic uses these interfaces, not specific implementations
+
+**Configuration Management:**
+
+- Settings that change between environments (dev/staging/prod)
+- Example: Database connection strings, API endpoints, feature flags
+- Business logic doesn't know about deployment environment
+- Configuration is injected, not hardcoded
+
+**Validation Logic:**
+
+- Business rules for what makes valid data
+- Example: Email format validation, business rule that orders must have at least one item
+- Can validate data regardless of input source
+- Reusable across different adapters
+
+**Event Models:**
+
+- Business events that matter to your domain
+- Example: `UserRegistered`, `OrderPlaced`, `PaymentProcessed` events
+- Can be published to any event system (EventBridge, SQS, Kafka)
+- Business logic creates these events, adapters decide where to send them
+
 ## Model-Driven Architecture
 
-**Reference Implementation**: See `src/shared/domain/models/greeting.py` for:
+### Domain Models
 
-- Starting design with domain models before implementing services or handlers
-- Using models as the foundation for all data structures
-- Implementing model validation at system boundaries
-- Proper Pydantic v2 usage with ConfigDict
-- Business logic methods within models
+**Reference Implementation**: `src/shared/domain/models/user_status.py`
+
+- Start design with domain models before implementing services or handlers
+- Use models as the foundation for all data structures
+- Implement model validation at system boundaries
+- Use Pydantic v2 with ConfigDict for validation
+- Include business logic methods within models
 
 ### Service Interface Design
 
-**Reference Implementation**: See `src/shared/domain/services/greeting_service.py` for:
+**Reference Implementation**: `src/shared/domain/services/user_status_service.py`
 
-- Accepting domain models directly as parameters
-- Returning domain models from service methods
-- Type safety through model validation
-- Consistent object-oriented design principles
-- Centralized model logic
+- Accept domain models directly as parameters
+- Return domain models from service methods
+- Ensure type safety through model validation
+- Follow consistent object-oriented design principles
+- Centralize model logic
+
+### Pydantic Models
+
+**Location**: `src/shared/domain/models/`
+
+**Purpose:**
+
+- **Data Validation**: Ensure incoming data meets business rules
+- **Serialization**: Convert between JSON and Python objects
+- **Type Safety**: Provide strong typing throughout the application
+- **Documentation**: Auto-generate API schemas
+
+**Integration Pattern:**
+
+- Handlers receive raw JSON
+- Convert to Pydantic models for validation
+- Pass validated models to domain services
+- Domain services use models for business logic
+- Return Pydantic models serialized as JSON
+
+### Domain Services
+
+**Location**: `src/shared/domain/services/`
+
+**Purpose:**
+
+- **Business Logic**: Encapsulate complex business rules and workflows
+- **Coordination**: Orchestrate operations across multiple domain models
+- **Reusability**: Share business logic across multiple handlers
+- **Testability**: Test business logic independently of infrastructure
+
+**Examples:**
+
+- `UserService` with methods like `create_user()`, `update_profile()`, `deactivate_account()`
+- `OrderService` with methods like `process_order()`, `calculate_shipping()`, `apply_discounts()`
+- `PaymentService` with methods like `validate_payment()`, `process_refund()`
+
+### Service Layer Integration Principles
+
+- **Single Responsibility**: Each service handles one domain area
+- **Dependency Injection**: Use constructor injection for external clients
+- **Configuration Management**: Centralized, environment-aware configuration
+- **Error Handling**: Consistent error handling across all services
 
 ## Code Organization
 
-**Reference Implementation**: Study the template structure for:
+**Reference Implementation**: Study the template structure for best practices
 
-- Dependency Minimalism (DM) - justified library usage
-- Logical file structure (components, helpers, types)
-- DRY Principle implementation
-- Code Smell Detection (CSD) patterns:
-  - Functions under 30 lines
-  - Files under 300 lines
-  - Conditionals nested max 2 levels
-  - Classes with max 5 public methods
-- Robust Error Handling (REH) for all edge cases
+### Dependency Minimalism (DM)
+
+- Justify every library addition
+- Prefer standard library when possible
+- Avoid dependency bloat
+
+### File Structure
+
+- Organize files logically (components, helpers, types)
+- Apply DRY Principle to eliminate duplicate code
+- Keep related code together
+
+### Code Smell Detection (CSD)
+
+- Functions under 30 lines
+- Files under 300 lines
+- Conditionals nested max 2 levels
+- Classes with max 5 public methods
+
+### Error Handling
+
+- Apply Robust Error Handling (REH) for all edge cases
+- Use domain-specific exceptions
+- Provide clear error messages
 
 ## Configuration Management
 
-**Reference Implementation**: See `src/shared/config.py` for:
+**Reference Implementation**: `src/shared/config/config.py`
+
+### Configuration Principles
 
 - Centralized approach for configuration management
 - Single source of truth for configuration values
 - Flexible configuration through environment variables
 - Consistent client initialization across services
-- Structure files logically (components, helpers, types)
-- Apply DRY Principle to eliminate duplicate code
-- Implement Code Smell Detection (CSD):
-  - Functions under 30 lines
-  - Files under 300 lines
-  - Conditionals nested max 2 levels
-  - Classes with max 5 public methods
-- Apply Robust Error Handling (REH) for all edge cases
 
-## Configuration Management
+### Configuration Best Practices
 
-- Use centralized approach for configuration management
-- Maintain single source of truth for configuration values
-- Enable flexible configuration through environment variables
-- Ensure consistent client initialization across services
+- **Environment-based Configuration**: Separate configs for dev/staging/prod
+- **Secrets Management**: Store sensitive data securely
+- **Configuration Caching**: Lazy loading and caching for performance
+- **Type Safety**: Use Pydantic models for configuration validation

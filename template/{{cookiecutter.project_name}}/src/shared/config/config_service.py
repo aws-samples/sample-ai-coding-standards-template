@@ -14,8 +14,6 @@ logger = logging.getLogger(__name__)
 class ConfigurationError(Exception):
     """Exception raised for configuration errors."""
 
-    pass
-
 
 class ConfigService:
     """
@@ -27,11 +25,6 @@ class ConfigService:
 
     # AWS Region
     AWS_REGION = "AWS_REGION"
-
-    # DynamoDB Tables
-    HELLO_WORLD_TABLE_NAME = (
-        "HELLO_WORLD_TABLE_NAME"  # Changed from GREETINGS_TABLE_NAME
-    )
 
     @staticmethod
     def get_required(key: str) -> str:

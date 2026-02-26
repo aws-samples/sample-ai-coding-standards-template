@@ -19,3 +19,9 @@ fileMatchPattern: "docs/*.md"
 - Always use absolute paths when referencing files in documentation (e.g., `/src/components/Button.tsx` not `components/Button.tsx`)
 - Include file extensions in all file references
 - When documenting directory structures, use tree format with trailing slashes for directories
+
+## Library documentation
+
+Always use context7 when I need code generation, setup or configuration steps, or
+library/API documentation. This means you should automatically use the Context7 MCP
+tools to resolve library id and get library docs without me having to explicitly ask.

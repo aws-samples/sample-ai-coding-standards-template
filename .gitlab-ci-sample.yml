@@ -1,0 +1,94 @@
+# Pipeline stages
+stages:
+  - setup
+  - test
+
+default:
+  image:
+    name: registry.gitlab.aws.dev/gmarchan/aws-batch-ffmpeg
+    entrypoint:
+      - ""
+  tags:
+    - arch:amd64
+
+# Define cache for dependencies
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - .cache/pip
+    - .venv/
+
+# Variables
+variables:
+  PIP_CACHE_DIR: $CI_PROJECT_DIR/.cache/pip
+  CDK_DEPLOY_ACCOUNT: "XXXXX"
+  CDK_DEFAULT_ACCOUNT: "XXXXX"
+  CDK_DEPLOY_REGION: eu-west-1
+  AWS_REGION: eu-west-1
+  AWS_DEFAULT_REGION: eu-west-1
+
+before_script:
+  - echo "login = $GITLAB_USER_LOGIN - role = $AWS_CREDS_TARGET_ROLE"
+  - echo "CDK_DEPLOY_ACCOUNT = $CDK_DEPLOY_ACCOUNT - CDK_DEFAULT_ACCOUNT =
+    $CDK_DEFAULT_ACCOUNT - CDK_DEPLOY_REGION = $CDK_DEPLOY_REGION -
+    AWS_DEFAULT_REGION = $AWS_DEFAULT_REGION - TEST_GROUP_COUNT=$CI_NODE_TOTAL
+    TEST_GROUP=$CI_NODE_INDEX"
+  - npm --version
+  - node --version
+  - python3 --version
+  - pip3 --version
+  - task --version
+  - aws --version
+  - cdk --version
+  - uv --version
+  - uv venv
+  - pip install cruft pre-commit
+  - cruft --help
+  - pre-commit --version
+  - export PYTHONPATH=$PYTHONPATH:$CI_PROJECT_DIR
+
+# Job: Install dependencies and setup
+install:
+  stage: setup
+  script:
+    - task install
+  artifacts:
+    paths:
+      - template/
+    expire_in: 1 hour
+
+# Job: Run pre-commit hooks
+pre-commit:
+  stage: setup
+  dependencies:
+    - install
+  script:
+    - task pre-commit:run
+  allow_failure: true
+
+# Job: Run integration tests
+test:integration:
+  stage: test
+  script:
+    - task test:integration:setup
+    - task test:integration
+  artifacts:
+    when: always
+    paths:
+      - dist/tests/
+    reports:
+      junit: dist/tests/integration-*.xml
+    expire_in: 7 days
+
+# Job: Security scan with AWS Automated Security Helper
+security:
+  stage: test
+  script:
+    - task security
+  artifacts:
+    when: always
+    paths:
+      - .ash/ash_output/
+    expire_in: 30 days
+    reports:
+      junit: .ash/ash_output/reports/ash.junit.xml

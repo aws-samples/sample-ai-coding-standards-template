@@ -32,7 +32,7 @@ def find_lambda_by_name(construct_id: str) -> str | None:
             TagFilters=[
                 {
                     "Key": "Project",
-                    "Values": ["hexagonal-architecture-serverless-python-cdk-project"],
+                    "Values": ["{{ cookiecutter.project_slug }}"],
                 },
                 {"Key": "Name", "Values": [construct_id]},
             ],

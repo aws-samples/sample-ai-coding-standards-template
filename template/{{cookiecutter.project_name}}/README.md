@@ -1,207 +1,233 @@
 # {{cookiecutter.project_name}}
 
-A CDK Python Lambda project using hexagonal architecture with integration tests and AI assistant configurations.
+Full-stack serverless application with AWS Cognito authentication, React frontend, and Python Lambda backend using hexagonal architecture.
 
-## Architecture
+## Why Use This Template?
 
-This project implements **Hexagonal Architecture** (Ports and Adapters pattern) for clean separation of concerns and high testability in serverless applications.
+Accelerate serverless development with production-ready patterns:
 
-### Architecture Layers
+- **Hexagonal Architecture** - Clean separation between business logic and infrastructure
+- **Reusable CDK Constructs** - `CognitoAuth` (native + federated) and `StaticWebsite` (S3 + CloudFront)
+- **Reusable React Components** - Authentication module with `AuthProvider` and `useAuth` hook
+- **End-to-End Configuration** - Automatic flow from CDK → CloudFormation -> Backend and Frontend
+- **Real Integration Tests** - No mocks, tests with actual AWS services
+- **Security by Design** - Built-in security controls and automated vulnerability scanning
+- **Production-Ready CI/CD** - Multi-environment (Development, staging, production) GitLab pipeline with automated testing and deployment
 
-1. **Domain Layer**: Pure business logic with models and services
-2. **Ports Layer**: Interface contracts for external dependencies
-3. **Adapters Layer**: Concrete implementations for AWS services
+## Security Features
 
-### Key Components
+This template implements security best practices from day one:
 
-#### 1. **Models** (`src/shared/models/`)
+### 🛡️ CDK Constructs Security
 
-Domain entities representing core business concepts:
+- **Secure Defaults** - CDK constructs follow AWS Well-Architected security principles
+- **Least Privilege IAM** - Minimal permissions for Lambda functions and services
+- **Encryption at Rest** - DynamoDB tables encrypted with AWS managed keys
+- **HTTPS Only** - CloudFront enforces HTTPS with security headers
 
-```python
-# Example: HelloWorld model
-@dataclass
-class HelloWorld:
-    name: str
-    greeting: str
-    created_at: datetime
-    updated_at: Optional[datetime] = None
-```
+### 🔍 AWS Security Helper Integration
 
-**Why Important**: Data validation, business rules, type safety, clear data contracts
+- **Automated Security Scanning** - Pre-configured with AWS Automated Security Helper (ASH)
+- **Multi-Tool Analysis** - Combines Bandit, Semgrep, Checkov, and TruffleHog
+- **Infrastructure Security** - Scans CDK code for security misconfigurations
+- **Secrets Detection** - Prevents accidental commit of credentials and API keys
+- **Compliance Checks** - Validates against AWS security best practices
 
-#### 2. **Ports** (`src/shared/ports/`)
+### ⚡ Pre-commit Security Hooks
 
-Interface contracts defining operations:
+- **Code Quality Gates** - Automated security checks before every commit
+- **Credential Scanning** - Detects AWS credentials and private keys
+- **Dependency Scanning** - Checks for known vulnerabilities in dependencies
+- **Configuration Validation** - Ensures secure configuration patterns
+- **Consistent Security** - Same security standards across all team members
 
-```python
-# Example: HelloWorldPort
-class HelloWorldPort(ABC):
-    @abstractmethod
-    def get_saved_greeting(self, name: str) -> HelloWorld:
-        pass
+### 🔐 Runtime Security
 
-    @abstractmethod
-    def save_greeting(self, greeting: HelloWorld) -> None:
-        pass
-```
+- **AWS Cognito** - Enterprise-grade authentication and authorization
+- **JWT Token Validation** - Secure API access with proper token verification
+- **CORS Configuration** - Properly configured cross-origin resource sharing
+- **Input Validation** - Pydantic models validate all data at system boundaries
 
-**Why Important**: Defines contracts, enables dependency inversion, facilitates testing, promotes flexibility
+### 🔑 Secrets Management
 
-#### 3. **Services** (`src/shared/domain/services/`)
+- **Two-Phase Approach** - Infrastructure deployment separate from secret population
+- **Zero Template Exposure** - Secrets never stored in CloudFormation templates
+- **Secure CI/CD Integration** - Automated secret population from masked GitLab variables
+- **KMS Encryption** - All secrets encrypted at rest with AWS KMS
+- **Audit Trail** - CloudTrail logs secret access without exposing values
+- **Flexible Provisioning** - Supports both automated (CI/CD) and manual secret population
 
-Business logic orchestration:
+See [ADR-0003](docs/adr/0003-secure-oidc-secret-management-cicd.md) for secure OIDC secret management architecture.
 
-```python
-# Example: HelloWorldService
-class HelloWorldService:
-    def __init__(self, hello_world_port: HelloWorldPort = None):
-        self.hello_world_port = hello_world_port or HelloWorldStorageAdapter()
+## Features
 
-    def get_greeting(self, name: str) -> str:
-        greeting = self.hello_world_port.get_saved_greeting(name)
-        return greeting.formatted_greeting
-```
-
-**Why Important**: Pure business logic, testable, reusable, maintainable
-
-#### 4. **Adapters** (`src/shared/adapters/`)
-
-AWS service implementations:
-
-```python
-# Example: HelloWorldStorageAdapter (DynamoDB)
-class HelloWorldStorageAdapter(HelloWorldPort):
-    def __init__(self):
-        self.table_name = config.get_required(config.HELLO_WORLD_TABLE_NAME)
-        self.table = boto3.resource("dynamodb").Table(self.table_name)
-
-    def get_saved_greeting(self, name: str) -> HelloWorld:
-        response = self.table.get_item(Key={"name": name})
-        if "Item" in response:
-            return HelloWorld.from_dict(response["Item"])
-        return HelloWorld(name=name, greeting=None)
-```
-
-**Why Important**: External system integration, swappable implementations, error handling, technology isolation
+- 🔐 **AWS Cognito Authentication** - Secure user authentication and authorization
+- ⚛️ **React Frontend** - Modern PWA with Material Design 3
+- 🐍 **Python Lambda Backend** - Serverless API with hexagonal architecture
+- 💾 **DynamoDB** - User status storage
+- 🌐 **CloudFront + S3** - Global content delivery
+- ✅ **Comprehensive Testing**
+- 🛡️ **Security by Design** - Built-in security scanning and best practices
 
 ## Quick Start
 
-Install [taskfile.dev](https://taskfile.dev/) and [uv](https://docs.astral.sh/uv/)
+### Prerequisites
+
+- [Taskfile](https://taskfile.dev/)
+- [uv](https://docs.astral.sh/uv/)
+- AWS CLI configured
+- Node.js 18+
+
+### Setup & Deploy
 
 ```bash
-# Set up development environment
-task setup
+# 1. Backend
+task setup              # Python environment
+task cdk:setup          # CDK dependencies
+task cdk:build          # Build Lambda functions
+task cdk:deploy         # Deploy backend to AWS
 
-# Set up infrastructure and build Lambda functions
-task cdk:setup
-task cdk:build
+# 2. Frontend
+task frontend:setup:local   # Install dependencies + Playwright browsers
+task frontend:build         # Generate .env + build for production
+task cdk:deploy             # Deploy frontend to AWS
 
-# Deploy to AWS
-task cdk:deploy
-
-# Set up tests and run them
-task test:setup
-task test:all
-
-# Serve documentation locally
-task docs:serve
+# 3. Run Tests
+task backend:test:all   # Backend integration tests
+task frontend:test:e2e  # Frontend E2E tests
 ```
 
-## AI Assistant Integration
+## Architecture
 
-This project includes pre-configured AI assistant support:
+### Hexagonal Architecture (Ports & Adapters)
 
-- **Amazon Q Developer** (`.amazonq/`)
-- **Cursor AI** (`.cursor/`)
-- **Cline** (`.cline/`)
-- **Roo Cline** (`.roocode/`)
-- **Kiro AI** (`.kiro/`)
+Clean separation of concerns with testability as a priority.
 
-Each configuration includes development rules, MCP servers, and project-specific context for better AI assistance.
-
-## Template Updates
-
-Keep your project synchronized with template improvements:
-
-```bash
-task cruft:update
+```text
+┌─────────────────────────────────────────┐
+│           Lambda Handler                │  ← Entry point
+├─────────────────────────────────────────┤
+│         Domain Services                 │  ← Business logic
+├─────────────────────────────────────────┤
+│    Ports (Interfaces)                   │  ← Contracts
+├─────────────────────────────────────────┤
+│    Adapters (DynamoDB, etc)             │  ← AWS integrations
+└─────────────────────────────────────────┘
 ```
 
-## Author
+### Code Examples
 
-{{ cookiecutter.author_name }} <{{ cookiecutter.author_email }}>
+**Model** (`src/shared/domain/models/user_status.py`):
+
+```python
+class UserStatus(BaseModel):
+    model_config = ConfigDict(use_enum_values=True)
+    user_id: str = Field(..., min_length=1)
+    status: StatusType
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+```
+
+**Port** (`src/shared/ports/user_status_port.py`):
+
+```python
+class UserStatusPort(ABC):
+    @abstractmethod
+    def save_status(self, user_status: UserStatus) -> None: pass
+```
+
+**Adapter** (`src/shared/adapters/user_status_storage.py`):
+
+```python
+class UserStatusStorageAdapter(UserStatusPort):
+    def save_status(self, user_status: UserStatus) -> None:
+        self.table.put_item(Item={...})
+```
+
+**Service** (`src/shared/domain/services/user_status_service.py`):
+
+```python
+class UserStatusService:
+    def update_status(self, user_status: UserStatus) -> None:
+        self.user_status_port.save_status(user_status)
+```
 
 ## Project Structure
 
-```bash
+```text
 {{cookiecutter.project_name}}/
 ├── src/
-│   ├── shared/              # Shared code
-│   │   ├── models/          # Domain models
-│   │   ├── ports/           # Interface contracts
-│   │   ├── adapters/        # AWS service implementations
-│   │   ├── domain/services/ # Business logic
-│   │   └── config/          # Configuration management
-│   ├── functions/           # Lambda functions
-│   └── tests/               # Integration tests
-├── infrastructure/          # CDK stacks and scripts
-├── docs/                    # Documentation system
-├── .amazonq/               # Amazon Q configuration
-├── .cursor/                # Cursor AI configuration
-├── .cline/                 # Cline configuration
-├── .roocode/               # Roo Cline configuration
-├── .kiro/                  # Kiro AI configuration
-└── Taskfile.yml            # Task automation
+│   ├── shared/
+│   │   ├── domain/
+│   │   │   ├── models/          # Pydantic models
+│   │   │   └── services/        # Business logic
+│   │   ├── ports/               # Interfaces
+│   │   ├── adapters/            # AWS implementations
+│   │   └── config/              # Configuration
+│   ├── functions/
+│   │   └── update_status/       # Lambda handler
+│   └── tests/integration/       # 6 integration tests
+├── frontend/
+│   ├── src/                     # React app
+│   └── tests/e2e/               # 12 Playwright tests
+├── infrastructure/
+│   ├── stacks/
+│   │   ├── user_status_stack.py # DynamoDB + Lambda
+│   │   └── frontend_stack.py    # S3 + CloudFront
+│   └── scripts/lambda_build.py  # Build automation
+└── docs/                        # MkDocs documentation
 ```
 
-## Documentation
+### Configuration
 
-This project includes a comprehensive documentation system built with MkDocs and mkdocstrings that automatically generates API documentation from Python docstrings, organized by hexagonal architecture layers.
+The application supports two authentication modes (native email/password or federated OIDC) and optional custom domains.
 
-### Quick Start
+For detailed configuration guides, see [DEVELOPMENT.md](DEVELOPMENT.md#configuration-management)
 
-```bash
-# Set up documentation environment
-task docs:setup
+## CI/CD Pipeline
 
-# Build documentation
-task docs:build
+Production-ready GitLab CI/CD pipeline with multi-environment support:
 
-# Serve documentation locally with hot reload
-task docs:serve
+### 🚀 Pipeline Features
 
-# Open your browser to http://127.0.0.1:8000
-```
-
-### Available Documentation Tasks
-
-| Task | Description |
-|------|-------------|
-| `task docs:setup` | Set up documentation environment |
-| `task docs:build` | Build static documentation |
-| `task docs:serve` | Serve documentation locally with hot reload |
-| `task docs:dev` | Development mode with auto-reload |
-| `task docs:clean` | Clean generated documentation files |
-| `task docs:validate` | Validate built documentation |
-| `task docs:gitlab` | Prepare for GitLab Pages deployment |
-| `task docs:all` | Complete workflow: setup, validate, build, and check |
+- **Multi-Environment Deployment** - Automated deployment to Development, Staging, and Production
+- **Environment-Specific Configuration** - Separate AWS accounts and regions per environment
+  - **Development** (`development` branches)
+  - **Staging** (`main` branch)
+  - **Production** (Git tags)
 
 ## Development
 
-This project uses [Taskfile](https://taskfile.dev/) for task automation:
+For detailed development guides including CDK constructs, React components, and CI/CD pipeline usage, see [DEVELOPMENT.md](DEVELOPMENT.md).
 
-- `task setup`: Set up development environment
-- `task cdk:setup`: Set up infrastructure environment and dependencies
-- `task cdk:build`: Build Lambda functions
-- `task cdk:deploy`: Deploy to AWS
-- `task cdk:destroy`: Destroy AWS resources
-- `task cdk:synth`: Synthesize CloudFormation templates
-- `task test:setup`: Set up test environment
-- `task test:test`: Run all tests
-- `task docs:serve`: Serve documentation locally
-- `task lint`: Run linters
-- `task clean`: Clean build artifacts
+### AI Assistant Integration
+
+Pre-configured for Amazon Q, Cursor, Cline, Roo Cline, and Kiro AI with:
+
+- Development rules
+- MCP servers
+- Project context
+
+Configuration files in: `.amazonq/`, `.cursor/`, `.cline/`, `.roocode/`, `.kiro/`
+
+## Documentation
+
+Auto-generated API docs with MkDocs:
+
+```bash
+task docs:setup      # Install dependencies
+task docs:build      # Build static site
+task docs:serve      # Serve at http://127.0.0.1:8000
+```
+
+### Architecture Decision Records (ADRs)
+
+Key architectural decisions are documented in `docs/adr/`:
+
+- [ADR-0001: Environment-Aware CDK Configuration](docs/adr/0001-environment-aware-cdk-configuration.md) - Multi-environment deployment strategy with GitLab CI/CD integration
+- [ADR-0002: ASH ignore_paths Workaround](docs/adr/0002-ash-ignore-paths-workaround.md) - Security scanning configuration workaround
+- [ADR-0003: Secure OIDC Secret Management in CI/CD](docs/adr/0003-secure-oidc-secret-management-cicd.md) - Two-phase secret management architecture
+- [ADR-0004: Chrome Native Messaging with Remote Debugging](docs/adr/0004-chrome-native-messaging-remote-debugging.md) - Browser automation setup for enterprise environments
+- [ADR-0006: Cognito OIDC Custom Claims Retrieval](docs/adr/0006-cognito-oidc-custom-claims-retrieval.md) - Native attribute mapping strategy for OIDC claims
 
 ## Author
 

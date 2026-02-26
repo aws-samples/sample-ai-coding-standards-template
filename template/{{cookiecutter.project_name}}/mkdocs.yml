@@ -61,6 +61,8 @@ nav:
       - Adapters: reference/shared/adapters.md
   - Functions:
       - Handlers: reference/functions/handlers.md
+  - Frontend:
+      - Modules: reference/frontend/modules/
   - Infrastructure: reference/infrastructure.md
   - Testing:
       - Integration Tests: reference/tests/integration.md
@@ -69,6 +71,11 @@ nav:
 # Plugins for automatic API documentation generation
 plugins:
   - search
+  - typedoc:
+      source: "./frontend/src/modules"
+      output_dir: "reference/frontend/modules"
+      tsconfig: "./frontend/tsconfig.json"
+      name: "React Modules"
   - mkdocstrings:
       default_handler: python
       handlers:
